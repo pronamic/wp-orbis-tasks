@@ -12,64 +12,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-global $wpdb;
+/**
+ * Project select.
+ *
+ * @link https://github.com/pronamic/orbis.pronamic.nl/issues/155
+ */
+$project_select = null;
 
-$project_text = $task->project_id;
+if ( \class_exists( \Pronamic\Orbis\Projects\ProjectSelect::class ) ) {
+	$project_select = \Pronamic\Orbis\Projects\ProjectSelect::get_data( (int) $task->project_id );
+}
 
-if ( \property_exists( $wpdb, 'orbis_projects' ) ) {
-	$select = ',
-		NULL AS customer_name
-	';
-	$from   = '';
+$project_complete = '';
 
-	if ( \class_exists( \Pronamic\Orbis\Contacts\ContactsTable::class ) ) {
-		$contacts_table = \Pronamic\Orbis\Contacts\ContactsTable::get_table_name();
-
-		$select = ',
-			customer.name AS customer_name
-		';
-
-		$from = "
-				LEFT JOIN
-			$contacts_table AS customer
-					ON project.customer_id = customer.id
-		";
-	}
-
-	$query = $wpdb->prepare(
-		"
-		SELECT
-			project.id AS project_id,
-			project.name AS project_name,
-			project.number_seconds AS project_time
-			$select
-		FROM
-			$wpdb->orbis_projects AS project
-			$from
-		WHERE
-			project.finished = 0
-				AND
-			project.id = %d
-		GROUP BY
-			project.id
-		ORDER BY
-			project.id
-		;
-		",
-		$task->project_id
-	);
-
-	$project = $wpdb->get_row( $query );
-
-	if ( $project ) {
-		$project_text = sprintf(
-			'%s. %s - %s ( %s )',
-			$project->project_id,
-			$project->customer_name,
-			$project->project_name,
-			orbis_time( $project->project_time )
-		);
-	}
+if ( null !== $project_select ) {
+	$project_complete = $project_select['complete'] ? 'true' : 'false';
 }
 
 ?>
@@ -87,10 +44,16 @@ if ( \property_exists( $wpdb, 'orbis_projects' ) ) {
 			<label for="orbis_task_project"><?php esc_html_e( 'Project', 'orbis-tasks' ); ?></label>
 		</th>
 		<td>
-			<select id="orbis_task_project" name="_orbis_task_project_id" class="orbis-id-control orbis-project-id-control regular-text">
-				<option id="orbis_select2_default" value="<?php echo esc_attr( $task->project_id ); ?>">
-					<?php echo esc_attr( $project_text ); ?>
-				</option>
+			<select id="orbis_task_project" name="_orbis_task_project_id" class="orbis-id-control orbis-project-id-control regular-text" data-placeholder="" data-orbis-complete="<?php echo esc_attr( $project_complete ); ?>">
+				<?php if ( null !== $project_select ) : ?>
+
+					<?php \Pronamic\Orbis\Projects\ProjectSelect::render_options( $project_select, (int) $task->project_id ); ?>
+
+				<?php else : ?>
+
+					<option value="<?php echo esc_attr( $task->project_id ); ?>"><?php echo esc_html( $task->project_id ); ?></option>
+
+				<?php endif; ?>
 			</select>
 		</td>
 	</tr>
