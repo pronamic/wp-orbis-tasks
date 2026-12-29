@@ -26,7 +26,7 @@ task(
 	function () {
 		runLocally( 'composer run-script build' );
 	}
-);
+)->once();
 
 task(
 	'deploy:update_code',
